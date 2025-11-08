@@ -31,21 +31,21 @@ SCALES = [float(scale) for scale in config.get("scales", [0.8, 1.0])]
 Leonardo_PORT = config.get("serial_port", "COM7")
 roi_config = config.get("roi", {"top": 711, "left": 545, "width": 274, "height": 37})
 ROI = {key: int(roi_config[key]) for key in ("top", "left", "width", "height")}
-COOLDOWN = float(config.get("initial_cooldown", 0.20))
+COOLDOWN = float(config.get("initial_cooldown", 200)) / 1000
 HOTKEY_COOLDOWNS = {
-    key.lower(): float(value)
+    key.lower(): float(value) / 1000
     for key, value in config.get(
         "hotkey_cooldowns",
         {
-            "f1": 0.40,
-            "f2": 0.35,
-            "f3": 0.30,
-            "f4": 0.25,
-            "f5": 0.20,
-            "f6": 0.15,
-            "f7": 0.10,
-            "f8": 0.05,
-            "f9": 0.00,
+            "f1": 400,
+            "f2": 350,
+            "f3": 300,
+            "f4": 250,
+            "f5": 200,
+            "f6": 150,
+            "f7": 100,
+            "f8": 50,
+            "f9": 0,
         },
     ).items()
 }
@@ -69,7 +69,7 @@ def hubungkan_ke_Leonardo(port):
 def atur_cooldown(label: str, value: float) -> None:
     global COOLDOWN
     COOLDOWN = value
-    print(f"Cooldown diatur {label.upper()} -> {value:.2f}s")
+    print(f"Cooldown diatur {label.upper()} -> {value*1000:.0f}ms")
 
 print("Membaca gambar template...")
 # Muat gambar template yang ingin dicari
@@ -162,7 +162,7 @@ for key, value in HOTKEY_COOLDOWNS.items():
     keyboard.add_hotkey(key, atur_cooldown, args=(key, value))
 print("Hotkey cooldown aktif:")
 for key, value in HOTKEY_COOLDOWNS.items():
-    print(f"  {key.upper()} -> {value:.2f}s")
+    print(f"  {key.upper()} -> {value*1000:.0f}ms")
 print("Tekan hotkey kapan saja (jendela tidak perlu fokus) untuk mengubah cooldown.")
 
 # Inisialisasi mss di luar loop untuk performa lebih baik

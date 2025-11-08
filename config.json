@@ -12,17 +12,17 @@
     "width": 274,
     "height": 37
   },
-  "initial_cooldown": 0.2,
+  "initial_cooldown": 200,
   "hotkey_cooldowns": {
-    "f1": 0.4,
-    "f2": 0.35,
-    "f3": 0.3,
-    "f4": 0.25,
-    "f5": 0.2,
-    "f6": 0.15,
-    "f7": 0.1,
-    "f8": 0.05,
-    "f9": 0.0
+    "f1": 400,
+    "f2": 350,
+    "f3": 300,
+    "f4": 250,
+    "f5": 200,
+    "f6": 150,
+    "f7": 100,
+    "f8": 50,
+    "f9": 0
   },
   "save_match_image": false,
   "match_save_dir": "debug_captures",
