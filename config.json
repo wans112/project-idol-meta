@@ -1,0 +1,31 @@
+{
+  "template_image_path": "template/cool.png",
+  "match_threshold": 0.9,
+  "scales": [
+    0.8,
+    1.0
+  ],
+  "serial_port": "COM7",
+  "roi": {
+    "top": 711,
+    "left": 545,
+    "width": 274,
+    "height": 37
+  },
+  "initial_cooldown": 0.2,
+  "hotkey_cooldowns": {
+    "f1": 0.4,
+    "f2": 0.35,
+    "f3": 0.3,
+    "f4": 0.25,
+    "f5": 0.2,
+    "f6": 0.15,
+    "f7": 0.1,
+    "f8": 0.05,
+    "f9": 0.0
+  },
+  "save_match_image": false,
+  "match_save_dir": "debug_captures",
+  "idle_mode": true,
+  "idle_timeout": 3.0
+}
