@@ -1,31 +1,38 @@
 {
-  "template_image_path": "template/cool.png",
-  "match_threshold": 0.9,
-  "scales": [
-    0.8,
-    1.0
-  ],
-  "serial_port": "COM7",
-  "roi": {
-    "top": 711,
-    "left": 545,
-    "width": 274,
-    "height": 37
-  },
-  "initial_cooldown": 200,
-  "hotkey_cooldowns": {
-    "f1": 400,
-    "f2": 350,
-    "f3": 300,
-    "f4": 250,
-    "f5": 200,
-    "f6": 150,
-    "f7": 100,
-    "f8": 50,
-    "f9": 0
-  },
-  "save_match_image": false,
-  "match_save_dir": "debug_captures",
-  "idle_mode": true,
-  "idle_timeout": 3.0
+    "template_image_path": "template/cool.png",
+    "match_threshold": 0.9,
+    "scales": [
+        0.8,
+        1.0
+    ],
+    "serial_port": "COM7",
+    "roi": {
+        "top": 711,
+        "left": 545,
+        "width": 274,
+        "height": 37
+    },
+    "initial_cooldown": 200,
+    "hotkey_cooldowns": {
+        "f1": 400,
+        "f2": 350,
+        "f3": 300,
+        "f4": 250,
+        "f5": 200,
+        "f6": 150,
+        "f7": 100,
+        "f8": 50,
+        "f9": 0
+    },
+    "save_match_image": false,
+    "match_save_dir": "debug_captures",
+    "idle_mode": true,
+    "idle_timeout": 3.0,
+    "enable_control_hotkeys": true,
+    "control_hotkeys": {
+        "ctrl+f1": "script_on",
+        "ctrl+f2": "script_off",
+        "ctrl+f3": "space_on",
+        "ctrl+f4": "space_off"
+    }
 }

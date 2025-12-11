@@ -1,0 +1,6 @@
+*.exe
+build/
+dist/
+debug_captures/
+*.log
+*.spec

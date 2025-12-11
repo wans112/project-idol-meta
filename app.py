@@ -6,21 +6,75 @@ import mss
 import serial
 import keyboard  # Pastikan dijalankan dengan hak administrator di Windows
 import os
+import logging
+import sys
 from datetime import datetime
 from threading import Lock
+
+# Setup logging ke file
+logging.basicConfig(
+    filename='app_debug.log',  # File log (akan dibuat di folder exe)
+    level=logging.DEBUG,       # Level debug
+    format='%(asctime)s - %(levelname)s - %(message)s'
+)
+
+# Redirect stdout dan stderr ke log (agar semua print ke file)
+class LoggerWriter:
+    def __init__(self, logger, level):
+        self.logger = logger
+        self.level = level
+    def write(self, message):
+        if message.strip():
+            self.logger.log(self.level, message.strip())
+    def flush(self):
+        pass
+
+sys.stdout = LoggerWriter(logging.getLogger(), logging.INFO)
+sys.stderr = LoggerWriter(logging.getLogger(), logging.ERROR)
 
 CONFIG_PATH = "config.json"
 
 
 def load_config(path: str) -> dict:
+    if not os.path.exists(path):
+        print(f"File konfigurasi '{path}' tidak ditemukan. Membuat file default...")
+        default_config = {
+            "template_image_path": "template/cool.png",
+            "match_threshold": 0.9,
+            "scales": [0.8, 1.0],
+            "serial_port": "COM7",
+            "roi": {"top": 711, "left": 545, "width": 274, "height": 37},
+            "initial_cooldown": 200,
+            "hotkey_cooldowns": {
+                "f1": 400, "f2": 350, "f3": 300, "f4": 250,
+                "f5": 200, "f6": 150, "f7": 100, "f8": 50, "f9": 0
+            },
+            "save_match_image": False,
+            "match_save_dir": "debug_captures",
+            "idle_mode": True,
+            "idle_timeout": 3.0,
+            "enable_control_hotkeys": True,
+            "control_hotkeys": {
+                "ctrl+f1": "script_on",
+                "ctrl+f2": "script_off",
+                "ctrl+f3": "space_on",
+                "ctrl+f4": "space_off"
+            }
+        }
+        try:
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump(default_config, handle, indent=4)
+            print(f"File '{path}' berhasil dibuat dengan konfigurasi default.")
+        except Exception as exc:
+            print(f"Gagal membuat file '{path}': {exc}")
+            sys.exit()
+        return default_config
     try:
         with open(path, "r", encoding="utf-8") as handle:
             return json.load(handle)
-    except FileNotFoundError:
-        print(f"Error: File konfigurasi '{path}' tidak ditemukan.")
     except json.JSONDecodeError as exc:
         print(f"Error: Gagal membaca '{path}' -> {exc}")
-    exit()
+    sys.exit()
 
 
 config = load_config(CONFIG_PATH)
@@ -53,6 +107,13 @@ SAVE_MATCH_IMAGE = bool(config.get("save_match_image", False))
 MATCH_SAVE_DIR = config.get("match_save_dir", "debug_captures")
 IDLE_MODE = bool(config.get("idle_mode", True))
 IDLE_TIMEOUT = float(config.get("idle_timeout", 3.0))
+ENABLE_CONTROL_HOTKEYS = bool(config.get("enable_control_hotkeys", True))
+CONTROL_HOTKEYS = config.get("control_hotkeys", {
+    "ctrl+f1": "script_on",
+    "ctrl+f2": "script_off",
+    "ctrl+f3": "space_on",
+    "ctrl+f4": "space_off"
+})
 
 # Fungsi untuk menghubungkan ke Leonardo
 def hubungkan_ke_Leonardo(port):
@@ -98,6 +159,8 @@ last_input_time = time.time()
 idle = False
 state_lock = Lock()
 interaction_hook = None
+space_suppressed = False
+space_hook = None
 
 # Key yang dihitung sebagai interaksi (arrow + numpad)
 INTERACTION_KEYS = {
@@ -144,6 +207,35 @@ def remove_interaction_hooks():
         keyboard.unhook(interaction_hook)
         interaction_hook = None
 
+
+def toggle_space_suppress(enable: bool):
+    global space_suppressed, space_hook
+    if enable and not space_suppressed:
+        def on_space_press(event):
+            return False  # Suppress
+        try:
+            space_hook = keyboard.on_press_key('space', on_space_press, suppress=True)
+            space_suppressed = True
+            print("Suppress spasi: ON")
+        except Exception as exc:
+            print(f"Gagal aktifkan suppress spasi: {exc}")
+    elif not enable and space_suppressed:
+        if space_hook is not None:
+            keyboard.unhook_key('space')
+            space_hook = None
+        space_suppressed = False
+        print("Suppress spasi: OFF")
+
+
+def toggle_script(enable: bool):
+    global idle
+    with state_lock:
+        idle = not enable
+        if enable:
+            print("Script: ON (capture aktif)")
+        else:
+            print("Script: OFF (capture pause)")
+
 # Hubungkan ke Leonardo
 Leonardo = hubungkan_ke_Leonardo(Leonardo_PORT)
 if not Leonardo:
@@ -164,6 +256,23 @@ print("Hotkey cooldown aktif:")
 for key, value in HOTKEY_COOLDOWNS.items():
     print(f"  {key.upper()} -> {value*1000:.0f}ms")
 print("Tekan hotkey kapan saja (jendela tidak perlu fokus) untuk mengubah cooldown.")
+
+# Daftarkan hotkey baru
+if ENABLE_CONTROL_HOTKEYS:
+    for key, action in CONTROL_HOTKEYS.items():
+        if action == "script_on":
+            keyboard.add_hotkey(key, lambda: toggle_script(True))
+        elif action == "script_off":
+            keyboard.add_hotkey(key, lambda: toggle_script(False))
+        elif action == "space_on":
+            keyboard.add_hotkey(key, lambda: toggle_space_suppress(True))
+        elif action == "space_off":
+            keyboard.add_hotkey(key, lambda: toggle_space_suppress(False))
+    print("Hotkey kontrol aktif:")
+    for key, action in CONTROL_HOTKEYS.items():
+        print(f"  {key.upper()}: {action}")
+else:
+    print("Hotkey kontrol dinonaktifkan.")
 
 # Inisialisasi mss di luar loop untuk performa lebih baik
 sct = mss.mss()
@@ -242,6 +351,8 @@ finally:
     keyboard.clear_all_hotkeys()
     if IDLE_MODE:
         remove_interaction_hooks()
+    if space_suppressed:
+        toggle_space_suppress(False)  # Pastikan unhook spasi
     if Leonardo and Leonardo.is_open:
         Leonardo.close()
         print("Koneksi ke Leonardo ditutup.")
